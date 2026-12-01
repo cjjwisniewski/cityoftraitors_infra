@@ -67,7 +67,7 @@ resource "cloudflare_ruleset" "www_to_root" {
   }
 }
 
-# Edge Cache Rules for static HTML & assets on cityoftraitors.com and seeker.cityoftraitors.com
+# Edge Cache Rules for static HTML & assets on cityoftraitors.com, seeker.cityoftraitors.com, and lattice.cityoftraitors.com
 resource "cloudflare_ruleset" "cache_rules" {
   zone_id     = data.cloudflare_zone.cityoftraitors.id
   name        = "cityoftraitors.com Static Site Cache Rules"
@@ -77,7 +77,7 @@ resource "cloudflare_ruleset" "cache_rules" {
 
   rules {
     action      = "set_cache_settings"
-    expression  = "(http.host in {\"cityoftraitors.com\" \"seeker.cityoftraitors.com\"} and not starts_with(http.request.uri.path, \"/api/\"))"
+    expression  = "(http.host in {\"cityoftraitors.com\" \"seeker.cityoftraitors.com\" \"lattice.cityoftraitors.com\"} and not starts_with(http.request.uri.path, \"/api/\"))"
     description = "Cache static HTML and assets respecting origin Cache-Control"
     enabled     = true
 
