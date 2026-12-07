@@ -16,7 +16,7 @@ resource "azurerm_storage_account" "cityoftraitors" {
 resource "azurerm_storage_account_static_website" "cityoftraitors" {
   storage_account_id = azurerm_storage_account.cityoftraitors.id
   index_document     = "index.html"
-  error_404_document = "index.html"
+  error_404_document = "404.html"
 }
 
 
