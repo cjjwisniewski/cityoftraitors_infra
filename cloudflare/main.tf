@@ -30,13 +30,6 @@ resource "cloudflare_zone_settings_override" "cityoftraitors_settings" {
     rocket_loader            = "off"
     security_level           = "medium"
     ssl                      = "full"
-
-    security_header {
-      enabled            = true
-      max_age            = 31536000
-      include_subdomains = true
-      nosniff            = true
-    }
   }
 }
 

@@ -1,15 +1,9 @@
 resource "azuread_application" "cityoftraitors_github" {
   display_name = "cityoftraitors-com-github-actions"
   owners       = [data.azurerm_client_config.current.object_id]
-  required_resource_access {
-    resource_app_id = "00000003-0000-0000-c000-000000000000"
-    resource_access {
-      id   = "e1fe6dd8-ba31-4d61-89e7-88639da4683d"
-      type = "Scope"
-    }
-  }
+
   web {
-    homepage_url = "https://www.cityoftraitors.com"
+    homepage_url = "https://cityoftraitors.com"
   }
 
   lifecycle {
@@ -19,7 +13,7 @@ resource "azuread_application" "cityoftraitors_github" {
 
 resource "azuread_service_principal" "cityoftraitors_github" {
   client_id                    = azuread_application.cityoftraitors_github.client_id
-  app_role_assignment_required = false
+  app_role_assignment_required = true
   owners                       = [data.azurerm_client_config.current.object_id]
 
   lifecycle {

@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+  - package-ecosystem: "terraform"
+    directory: "/cloudflare"
+    schedule:
+      interval: "monthly"
+  - package-ecosystem: "terraform"
+    directory: "/storage"
+    schedule:
+      interval: "monthly"
+  - package-ecosystem: "terraform"
+    directory: "/backend"
+    schedule:
+      interval: "monthly"
+  - package-ecosystem: "terraform"
+    directory: "/app_registrations"
+    schedule:
+      interval: "monthly"
+  - package-ecosystem: "terraform"
+    directory: "/resource_group"
+    schedule:
+      interval: "monthly"

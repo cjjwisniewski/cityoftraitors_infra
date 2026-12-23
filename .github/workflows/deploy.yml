@@ -33,7 +33,6 @@ on:
         type: string
 
 permissions:
-  id-token: write
   contents: read
 
 concurrency:
@@ -41,9 +40,39 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    name: Format & Validate (No Secrets)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '~1.9.0'
+          terraform_wrapper: false
+
+      - name: Check Format & Validate Modules
+        run: |
+          set -euo pipefail
+          terraform fmt -check -recursive
+          for mod in resource_group backend storage cloudflare app_registrations; do
+            echo "=== Validating $mod ==="
+            pushd "$mod" >/dev/null
+            terraform init -backend=false -input=false
+            terraform validate
+            popd >/dev/null
+          done
+
   terraform:
     name: Terraform Plan & Apply
     runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request'
+    permissions:
+      id-token: write
+      contents: read
     env:
       ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID || secrets.AZURE_SUBSCRIPTION_ID }}
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID || secrets.AZURE_TENANT_ID }}
@@ -51,7 +80,7 @@ jobs:
       TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID || secrets.AZURE_SUBSCRIPTION_ID }}
       ARM_USE_OIDC: 'true'
       TF_IN_AUTOMATION: 'true'
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_TOKEN || secrets.CF_API_TOKEN || vars.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_TOKEN || secrets.CF_API_TOKEN }}
 
     steps:
       - name: Checkout repository
@@ -109,6 +138,11 @@ jobs:
             exit 1
           fi
 
+          if [ -n "$UNTAINT_ADDRESS" ] && ! [[ "$UNTAINT_ADDRESS" =~ ^[a-zA-Z0-9_.\[\]\"-]+$ ]]; then
+            echo "::error::Invalid untaint_address format."
+            exit 1
+          fi
+
           for mod in "${MODULES[@]}"; do
             echo "=== Module: $mod ==="
             pushd "$mod" >/dev/null
@@ -117,7 +151,7 @@ jobs:
 
             if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "$UNTAINT_ADDRESS" ]; then
               echo "Untainting resource in $mod: $UNTAINT_ADDRESS"
-              terraform untaint "$UNTAINT_ADDRESS"
+              terraform untaint -- "$UNTAINT_ADDRESS"
             fi
 
             terraform plan -input=false -out=tfplan
