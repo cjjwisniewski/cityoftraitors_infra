@@ -7,7 +7,7 @@ resource "azuread_application" "cityoftraitors_github" {
   }
 
   lifecycle {
-    ignore_changes = [owners]
+    ignore_changes = [owners, required_resource_access, web]
   }
 }
 
