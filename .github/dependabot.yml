@@ -4,23 +4,42 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    groups:
+      actions:
+        patterns:
+          - "*"
   - package-ecosystem: "terraform"
     directory: "/cloudflare"
     schedule:
       interval: "monthly"
+    ignore:
+      - dependency-name: "cloudflare/cloudflare"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "terraform"
     directory: "/storage"
     schedule:
       interval: "monthly"
+    ignore:
+      - dependency-name: "hashicorp/azurerm"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "terraform"
     directory: "/backend"
     schedule:
       interval: "monthly"
+    ignore:
+      - dependency-name: "hashicorp/azurerm"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "terraform"
     directory: "/app_registrations"
     schedule:
       interval: "monthly"
+    ignore:
+      - dependency-name: "hashicorp/azurerm"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "terraform"
     directory: "/resource_group"
     schedule:
       interval: "monthly"
+    ignore:
+      - dependency-name: "hashicorp/azurerm"
+        update-types: ["version-update:semver-major"]

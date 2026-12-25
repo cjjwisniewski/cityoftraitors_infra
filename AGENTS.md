@@ -22,16 +22,18 @@ This repository contains the Terraform configuration for **`cityoftraitors.com`*
 - **Never Commit Plan Files**: `*tfplan*` is gitignored; do not commit binary `tfplan` files.
 
 ## 3. Infrastructure Coupling & Invariants
-- **Azure Storage & Static Website (`storage/main.tf`)**:
-  - `cityoftraitorscom` (`Standard_LRS`, `allow_nested_items_to_be_public = false`, `https_traffic_only_enabled = true`, `min_tls_version = "TLS1_2"`) binds custom domain `cityoftraitors.com` (`use_subdomain = true`).
+- **Azure Storage & Static Website (`storage/main.tf`, `backend/main.tf`)**:
+  - `cityoftraitorscom` (`Standard_LRS`, `allow_nested_items_to_be_public = false`, `https_traffic_only_enabled = true`, `min_tls_version = "TLS1_2"`, versioning + 30-day soft delete + 30-day version expiry) binds custom domain `cityoftraitors.com` (`use_subdomain = true`).
+  - `cityoftraitorsinfra` enables versioning + 30-day soft delete + 90-day state version expiry.
   - `azurerm_storage_account_static_website` sets `index_document = "index.html"` and `error_404_document = "404.html"`.
 - **Cloudflare (`cloudflare/main.tf`)**:
   - `@` and `www` CNAMEs point to `cityoftraitorscom.z20.web.core.windows.net` (`proxied = true`).
   - `asverify` CNAME -> `asverify.cityoftraitorscom.z20.web.core.windows.net` **must remain `proxied = false`** for Azure domain validation.
   - `cloudflare_ruleset.www_to_root` redirects `www.cityoftraitors.com/*` `301` to `https://cityoftraitors.com/*`.
-  - Zone SSL is `full` with `always_use_https = "on"`, `automatic_https_rewrites = "on"`, `brotli = "on"`, `email_obfuscation = "off"`, and `rocket_loader = "off"`.
-  - *Note on cross-repo drift:* `seeker_infra/dns/main.tf` also declares `cloudflare_zone_settings_override.seeker_tls` with `ssl = "strict"`, `min_tls_version = "1.2"`, and `tls_1_3 = "on"` on the same zone.
-  - Response security headers (`CSP`, `HSTS`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) for `cityoftraitors.com` are managed alongside `seeker.cityoftraitors.com` inside `seeker_infra/dns/main.tf` (`cloudflare_ruleset.security_headers`), because Cloudflare allows only one `http_response_headers_transform` ruleset per zone.
+  - `cloudflare_ruleset.cache_rules` caches all `cityoftraitors.com` paths (including prerendered `/api/posts`) while excluding `/api/` on `seeker` and `lattice`.
+  - Zone settings enforce `ssl = "strict"`, `min_tls_version = "1.2"`, `tls_1_3 = "on"`, `always_use_https = "on"`, `automatic_https_rewrites = "on"`, `brotli = "on"`, `email_obfuscation = "off"`, and `rocket_loader = "off"`.
+  - `cloudflare_zone_dnssec.cityoftraitors` enables DNSSEC (DS record must be added at the domain registrar).
+  - Response security headers (`CSP`, `HSTS`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) for `cityoftraitors.com` are managed alongside `seeker.cityoftraitors.com` and `lattice.cityoftraitors.com` inside `seeker_infra/dns/main.tf` (`cloudflare_ruleset.security_headers`), because Cloudflare allows only one `http_response_headers_transform` ruleset per zone.
 - **GitHub Actions OIDC (`app_registrations/main.tf`)**:
-  - `cityoftraitors-com-github-actions` App/SP has federated identity scoped strictly to `repo:cjjwisniewski/cityoftraitors.com:ref:refs/heads/main` and `Storage Blob Data Contributor` on `cityoftraitorscom`.
-  - `azuread_application` and `azuread_service_principal` use `lifecycle { ignore_changes = [owners] }` to prevent drift when Terraform runs under a CI Service Principal.
+  - `cityoftraitors-com-github-actions` App/SP has federated identity scoped strictly to `repo:cjjwisniewski/cityoftraitors.com:ref:refs/heads/main` and `Storage Blob Data Contributor` scoped to `$web`.
+  - `azuread_application` and `azuread_service_principal` use `lifecycle { ignore_changes = [owners] }` (and `app_role_assignment_required` on the SP) to prevent drift and CI permission failures.

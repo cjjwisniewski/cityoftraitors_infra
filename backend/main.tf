@@ -20,6 +20,12 @@ resource "azurerm_storage_account" "cityoftraitors_infra_storage" {
     }
   }
 
+  tags = {
+    project    = "cityoftraitors.com"
+    purpose    = "terraform-state"
+    managed_by = "terraform"
+  }
+
   lifecycle {
     prevent_destroy = true
   }
@@ -32,5 +38,24 @@ resource "azurerm_storage_container" "cityoftraitors_infra_container" {
 
   lifecycle {
     prevent_destroy = true
+  }
+}
+
+resource "azurerm_storage_management_policy" "cityoftraitors_infra_lifecycle" {
+  storage_account_id = azurerm_storage_account.cityoftraitors_infra_storage.id
+
+  rule {
+    name    = "expire-old-state-versions"
+    enabled = true
+
+    filters {
+      blob_types = ["blockBlob"]
+    }
+
+    actions {
+      version {
+        delete_after_days_since_creation = 90
+      }
+    }
   }
 }

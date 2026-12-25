@@ -1,0 +1,29 @@
+# cityoftraitors_infra Backlog
+
+Running backlog for edge security and Azure/Terraform configuration in `cityoftraitors_infra`.
+
+## Status Legend
+- `[ ]` Planned
+- `[~]` In Progress
+- `[x]` Done
+
+---
+
+## Cloudflare Edge & DNS
+- [x] **Align zone TLS to `strict`, `min_tls_version = "1.2"`, and `tls_1_3 = "on"`** in `cloudflare/main.tf`.
+- [x] **Fix `/api/posts` edge caching** by scoping `/api/` bypass strictly to `seeker` and `lattice`.
+- [x] **Add `cloudflare_zone_dnssec.cityoftraitors`** in `cloudflare/main.tf`.
+- [ ] **Publish DNSSEC DS record at domain registrar** once `cloudflare` module is applied.
+- [ ] **Remove duplicate `cloudflare_zone_settings_override.seeker_tls`** in `seeker_infra/dns/main.tf` (after applying `cloudflare/` here) so `cityoftraitors_infra` is the sole owner of zone settings.
+- [ ] **Tighten `cityoftraitors.com` CSP & headers in `seeker_infra/dns/main.tf`** (`style-src 'self'`, `font-src 'self'`, `form-action 'none'`, `COOP: same-origin`, expanded `Permissions-Policy`) after `cityoftraitors.com` deploys without inline `style="..."`.
+- [ ] **Reconcile unmanaged live TXT/CAA DNS records**: import or document `MS=ms34173709` and `google-site-verification=...` TXT records on `@`.
+
+## Azure Storage, IAM & CI/CD Hardening
+- [x] **Remove stale `hashicorp/azurerm` entry from `cloudflare/.terraform.lock.hcl`**.
+- [x] **Add `required_version = ">= 1.9.0, < 2.0.0"` to all 4 Azure modules** and standard tags to `resource_group`, `backend`, and `storage`.
+- [x] **Add blob versioning, 30-day soft delete, and lifecycle expiry policies** to `storage/main.tf` (30 days) and `backend/main.tf` (90 days).
+- [x] **Pin GitHub Actions to full commit SHAs**, set `persist-credentials: false`, scope PR concurrency, run `terraform fmt -check` on push, and add opt-in `allow_destroy` for manual applies.
+- [x] **Ignore `app_role_assignment_required` drift** on `azuread_service_principal.cityoftraitors_github` (matching `undo.is_infra`).
+- [ ] **Apply pending Terraform changes** across `resource_group`, `backend`, `storage`, `cloudflare`, and `app_registrations` via `workflow_dispatch` (note: replacing `azurerm_role_assignment.github_deploy_storage` to `$web` scope requires `allow_destroy=true` and `Microsoft.Authorization/roleAssignments/delete` permission).
+- [ ] **Switch Terraform backend auth in CI from storage account keys to Azure AD OIDC**: replace `az storage account keys list` (`ARM_ACCESS_KEY`) with `use_azuread_auth = true` (`ARM_USE_AZUREAD=true`) and assign `Storage Blob Data Contributor` on `cityoftraitors-infra-container`.
+- [ ] **Consider flattening the 5-module layout** into a single root module (or `bootstrap/` + root) to match `pittimps_infra` and `undo.is_infra`.
