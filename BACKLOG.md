@@ -24,6 +24,8 @@ Running backlog for edge security and Azure/Terraform configuration in `cityoftr
 - [x] **Add blob versioning, 30-day soft delete, and lifecycle expiry policies** to `storage/main.tf` (30 days) and `backend/main.tf` (90 days).
 - [x] **Pin GitHub Actions to full commit SHAs**, set `persist-credentials: false`, scope PR concurrency, run `terraform fmt -check` on push, and add opt-in `allow_destroy` for manual applies.
 - [x] **Ignore `app_role_assignment_required` drift** on `azuread_service_principal.cityoftraitors_github` (matching `undo.is_infra`).
-- [ ] **Apply pending Terraform changes** across `resource_group`, `backend`, `storage`, `cloudflare`, and `app_registrations` via `workflow_dispatch` (note: replacing `azurerm_role_assignment.github_deploy_storage` to `$web` scope requires `allow_destroy=true` and `Microsoft.Authorization/roleAssignments/delete` permission).
+- [x] **Apply `resource_group`, `cloudflare`, `backend`, and `storage` modules** via `workflow_dispatch` (runs `51832814055`, `51832823969`, `51833072423`, `51833243326`).
+- [ ] **Apply `app_registrations` module** via `workflow_dispatch` (replacing `azurerm_role_assignment.github_deploy_storage` to `$web` scope requires `allow_destroy=true` and `Microsoft.Authorization/roleAssignments/delete` permission).
+- [ ] **Apply `seeker_infra/dns`** (`25a08a4`) to activate the tightened `cityoftraitors.com` CSP (`style-src 'self'`, `font-src 'self'`, `form-action 'none'`), `COOP: same-origin`, and expanded `Permissions-Policy`.
 - [ ] **Switch Terraform backend auth in CI from storage account keys to Azure AD OIDC**: replace `az storage account keys list` (`ARM_ACCESS_KEY`) with `use_azuread_auth = true` (`ARM_USE_AZUREAD=true`) and assign `Storage Blob Data Contributor` on `cityoftraitors-infra-container`.
 - [ ] **Consider flattening the 5-module layout** into a single root module (or `bootstrap/` + root) to match `pittimps_infra` and `undo.is_infra`.
